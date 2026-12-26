@@ -1,2 +1,269 @@
-# meri-dukaan
-index.html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meri Dukaan - Kerai, Bihar</title>
+  <meta name="theme-color" content="#2874f0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 pb-20 font-sans">
+
+  <!-- Header -->
+  <header class="bg-[#2874f0] text-white sticky top-0 z-40 shadow">
+    <div class="max-w-5xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold leading-tight">Meri Dukaan</h1>
+        <p class="text-xs text-yellow-300 font-medium">Kerai, Bihar • Delivery ₹10</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('addModal')" class="bg-yellow-400 text-black text-xs font-bold px-3 py-1.5 rounded shadow">
+          + Add Product
+        </button>
+        <button onclick="openModal('cartModal')" class="relative bg-white text-[#2874f0] text-xs font-bold px-3 py-1.5 rounded shadow">
+          Cart (<span id="cartCount">0</span>)
+        </button>
+      </div>
+    </div>
+    <div class="max-w-5xl mx-auto px-3 pb-3">
+      <input id="searchInput" oninput="renderProducts()" type="text" placeholder="Samaan khojein (Chawal, Tel, Soap, Mobile...)"
+        class="w-full px-3 py-2 rounded text-sm text-gray-800 outline-none" />
+    </div>
+  </header>
+
+  <!-- Banner -->
+  <div class="max-w-5xl mx-auto px-3 mt-3">
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-lg p-4 shadow flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-wide text-yellow-300 font-bold">Fast Local Delivery</p>
+        <h2 class="text-lg font-bold mt-0.5">Sirf ₹10 mein Ghar Tak Delivery!</h2>
+        <p class="text-xs text-blue-100 mt-1">WhatsApp par seedha order karein</p>
+      </div>
+      <span class="text-3xl">🛵</span>
+    </div>
+  </div>
+
+  <!-- Product Grid -->
+  <main class="max-w-5xl mx-auto px-3 mt-4">
+    <h3 class="text-base font-bold text-gray-800 mb-3">Sabhi Samaan</h3>
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+  </main>
+
+  <!-- Add Product Modal -->
+  <div id="addModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-3">
+    <div class="bg-white rounded-lg w-full max-w-md p-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-lg">Naya Product Jodein</h3>
+        <button onclick="closeModal('addModal')" class="text-gray-500 text-xl">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <input id="pName" type="text" placeholder="Product ka naam" class="w-full border p-2 rounded" />
+        <input id="pPrice" type="number" placeholder="Price (₹)" class="w-full border p-2 rounded" />
+        <select id="pCat" class="w-full border p-2 rounded">
+          <option value="Kirana">Kirana</option>
+          <option value="Grocery">Grocery</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Daily Use">Daily Use</option>
+        </select>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Product Photo Upload karein:</label>
+          <input id="pFile" type="file" accept="image/*" onchange="previewPhoto(event)" class="w-full text-xs" />
+          <img id="pPreview" class="mt-2 h-28 w-full object-cover rounded hidden border" />
+        </div>
+        <input id="pUrl" type="text" placeholder="Ya image URL paste karein (optional)" class="w-full border p-2 rounded" />
+        <button onclick="addProduct()" class="w-full bg-[#2874f0] text-white py-2 rounded font-bold">
+          Product Save Karein
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cartModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-3">
+    <div class="bg-white rounded-lg w-full max-w-md p-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-lg">Aapka Cart</h3>
+        <button onclick="closeModal('cartModal')" class="text-gray-500 text-xl">&times;</button>
+      </div>
+      <div id="cartItems" class="space-y-2 text-sm mb-3"></div>
+      <div class="border-t pt-3 text-sm space-y-1">
+        <div class="flex justify-between"><span>Items Total:</span><span>₹<span id="subTotal">0</span></span></div>
+        <div class="flex justify-between"><span>Delivery Charge:</span><span>₹10</span></div>
+        <div class="flex justify-between font-bold text-base text-green-700"><span>Grand Total:</span><span>₹<span id="grandTotal">0</span></span></div>
+      </div>
+      <div class="mt-3 space-y-2 text-sm">
+        <input id="custName" type="text" placeholder="Aapka Naam" class="w-full border p-2 rounded" />
+        <input id="custAddress" type="text" placeholder="Gaon / Pata (Kerai)" class="w-full border p-2 rounded" />
+        <button onclick="orderWhatsApp()" class="w-full bg-green-600 text-white py-2.5 rounded font-bold">
+          WhatsApp par Order Karein
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Apna asli WhatsApp number yahan dalein (91 ke baad 10 digit)
+    const SHOP_WHATSAPP = "919876543210";
+    const DELIVERY_CHARGE = 10;
+
+    const defaultProducts = [
+      { id: 1, name: "Aashirvaad Atta 5kg", price: 245, cat: "Kirana", img: "https://via.placeholder.com/300x220?text=Atta+5kg" },
+      { id: 2, name: "Fortune Mustard Oil 1L", price: 155, cat: "Kirana", img: "https://via.placeholder.com/300x220?text=Mustard+Oil" },
+      { id: 3, name: "Tata Salt 1kg", price: 28, cat: "Grocery", img: "https://via.placeholder.com/300x220?text=Tata+Salt" },
+      { id: 4, name: "Lifebuoy Soap Pack", price: 45, cat: "Daily Use", img: "https://via.placeholder.com/300x220?text=Soap+Pack" }
+    ];
+
+    let products = JSON.parse(localStorage.getItem("meri_dukaan_products")) || defaultProducts;
+    let cart = JSON.parse(localStorage.getItem("meri_dukaan_cart")) || [];
+    let uploadedImg = "";
+
+    function saveData() {
+      localStorage.setItem("meri_dukaan_products", JSON.stringify(products));
+      localStorage.setItem("meri_dukaan_cart", JSON.stringify(cart));
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+      document.getElementById(id).classList.add("flex");
+      if (id === "cartModal") renderCart();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      document.getElementById(id).classList.remove("flex");
+    }
+
+    function previewPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedImg = e.target.result;
+        const img = document.getElementById("pPreview");
+        img.src = uploadedImg;
+        img.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const price = Number(document.getElementById("pPrice").value);
+      const cat = document.getElementById("pCat").value;
+      const url = document.getElementById("pUrl").value.trim();
+      if (!name || !price) return alert("Naam aur Price zaroori hai!");
+
+      products.unshift({
+        id: Date.now(),
+        name,
+        price,
+        cat,
+        img: uploadedImg || url || "https://via.placeholder.com/300x220?text=" + encodeURIComponent(name)
+      });
+      uploadedImg = "";
+      document.getElementById("pName").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pUrl").value = "";
+      document.getElementById("pPreview").classList.add("hidden");
+      saveData();
+      renderProducts();
+      closeModal("addModal");
+    }
+
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...item, qty: 1 });
+      saveData();
+      updateCartCount();
+    }
+
+    function updateCartCount() {
+      const total = cart.reduce((sum, c) => sum + c.qty, 0);
+      document.getElementById("cartCount").innerText = total;
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      saveData();
+      renderCart();
+      updateCartCount();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const filtered = products.filter(p => p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      const grid = document.getElementById("productGrid");
+      grid.innerHTML = filtered.map(p => `
+        <div class="bg-white rounded-lg shadow overflow-hidden flex flex-col">
+          <img src="${p.img}" alt="${p.name}" class="h-32 w-full object-cover bg-gray-200" />
+          <div class="p-2.5 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold">${p.cat}</span>
+              <h4 class="text-sm font-semibold text-gray-800 mt-1 line-clamp-2">${p.name}</h4>
+              <p class="text-base font-bold text-gray-900 mt-1">₹${p.price}</p>
+            </div>
+            <button onclick="addToCart(${p.id})" class="mt-2 w-full bg-[#fb641b] text-white text-xs font-bold py-1.5 rounded">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderCart() {
+      const box = document.getElementById("cartItems");
+      if (cart.length === 0) {
+        box.innerHTML = `<p class="text-center text-gray-500 py-4">Cart khali hai.</p>`;
+        document.getElementById("subTotal").innerText = 0;
+        document.getElementById("grandTotal").innerText = 0;
+        return;
+      }
+      let sub = 0;
+      box.innerHTML = cart.map(c => {
+        sub += c.price * c.qty;
+        return `
+          <div class="flex items-center justify-between border-b pb-2">
+            <div>
+              <p class="font-semibold">${c.name}</p>
+              <p class="text-xs text-gray-500">₹${c.price} × ${c.qty}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeQty(${c.id}, -1)" class="px-2 py-0.5 bg-gray-200 rounded font-bold">-</button>
+              <span>${c.qty}</span>
+              <button onclick="changeQty(${c.id}, 1)" class="px-2 py-0.5 bg-gray-200 rounded font-bold">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("subTotal").innerText = sub;
+      document.getElementById("grandTotal").innerText = sub + DELIVERY_CHARGE;
+    }
+
+    function orderWhatsApp() {
+      if (cart.length === 0) return alert("Pehle cart mein samaan daalein!");
+      const name = document.getElementById("custName").value.trim() || "Customer";
+      const addr = document.getElementById("custAddress").value.trim() || "Kerai";
+      let sub = 0;
+      let msg = `*Naya Order - Meri Dukaan*%0A%0A`;
+      cart.forEach(c => {
+        const line = c.price * c.qty;
+        sub += line;
+        msg += `• ${c.name} (${c.qty}) = ₹${line}%0A`;
+      });
+      msg += `%0ADelivery Charge: ₹${DELIVERY_CHARGE}%0A`;
+      msg += `*Total: ₹${sub + DELIVERY_CHARGE}*%0A%0A`;
+      msg += `Naam: ${name}%0APata: ${addr}`;
+      window.open(`https://wa.me/${SHOP_WHATSAPP}?text=${msg}`, "_blank");
+    }
+
+    renderProducts();
+    updateCartCount();
+  </script>
+</body>
+</html>
+
